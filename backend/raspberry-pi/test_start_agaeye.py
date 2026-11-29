@@ -31,6 +31,18 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_settings(self.args, {}, {})
 
+    def test_sub_second_capture_interval_for_a_near_live_view(self):
+        self.args.api_url = 'https://api.example'
+        self.args.capture_interval = 0.5
+        self.assertEqual(resolve_settings(self.args, {}, {})['capture_interval'], 0.5)
+        # argparse yields floats; whole seconds are stored as before.
+        self.args.capture_interval = 15.0
+        self.assertIs(type(resolve_settings(self.args, {}, {})['capture_interval']), int)
+        for invalid in (0.1, float('nan'), True):
+            self.args.capture_interval = invalid
+            with self.assertRaises(ValueError):
+                resolve_settings(self.args, {}, {})
+
     def test_address_normalization_and_different_server_does_not_steal_identity(self):
         self.assertEqual(origin('192.168.0.8'), 'http://192.168.0.8:8081')
         self.assertEqual(origin('https://api.example/api/v1/'), 'https://api.example')

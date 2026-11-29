@@ -2,6 +2,7 @@
 """One-command setup and foreground run, reusing the already approved device."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +13,7 @@ from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import build_opener
 from agaeye_device import Agent, AgentLock, ApiError, NoRedirect
-from sky_eye_bridge import Bridge
+from sky_eye_bridge import Bridge, MIN_CAPTURE_INTERVAL
 from model_rebind import fresh_profile
 import background_service
 
@@ -61,8 +62,10 @@ def resolve_settings(args, config, environ):
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError('The preview port is invalid.')
     interval = args.capture_interval if args.capture_interval is not None else config.get('capture_interval', 0)
-    if type(interval) is not int or interval < 0:
-        raise ValueError('Capture interval must be zero or a positive number of seconds.')
+    if type(interval) not in (int, float) or not math.isfinite(interval) or interval < 0 or 0 < interval < MIN_CAPTURE_INTERVAL:
+        raise ValueError('Capture interval must be 0 (off) or at least %s seconds.' % MIN_CAPTURE_INTERVAL)
+    if float(interval).is_integer():
+        interval = int(interval)
     return dict(api_url=address, state_dir=str(state), sky_eye_dir=str(root), preview_port=port,
                 capture_interval=interval)
 
@@ -152,8 +155,8 @@ def main():
     parser.add_argument('--state-dir')
     parser.add_argument('--sky-eye-dir')
     parser.add_argument('--preview-port', type=int)
-    parser.add_argument('--capture-interval', type=int, metavar='SECONDS',
-                        help='Upload the latest JPEG and analysis periodically (0 disables)')
+    parser.add_argument('--capture-interval', type=float, metavar='SECONDS',
+                        help='Upload the latest JPEG and analysis periodically, e.g. 15 or 0.5 for a near-live view (0 disables)')
     parser.add_argument('--config', default='~/.config/agaeye/launcher.json')
     parser.add_argument('--fresh-profile', action='store_true', help='After reassignment, back up old model records locally and start with an empty camera records')
     parser.add_argument('--no-start-model', action='store_true', help='Use a model that is already running separately')

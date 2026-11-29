@@ -5,7 +5,10 @@ import { ApiError } from '../api/deviceClient';
 import { captureSummary } from '../skyEye';
 import { alertTime } from './AlertPhoto';
 
-const POLL_MS = 5000;
+// Build-time setting. A short period (for example 500 with a 0.5 s Pi capture interval) gives a
+// near-live view on a local server; keep the default for hosted servers with limited bandwidth.
+const configuredPoll = Number(import.meta.env?.VITE_CAPTURE_POLL_MS);
+const POLL_MS = Number.isFinite(configuredPoll) && configuredPoll >= 300 ? configuredPoll : 5000;
 // Beyond this the photo may no longer show the child's current position.
 const STALE_MS = 60000;
 
