@@ -18,6 +18,9 @@ from urllib.error import URLError
 from agaeye_device import Agent, ApiError, AgentLock, parse_time
 from alert_camera import AlertCamera
 
+# Sky Eye analyses about 4-5 frames per second; a shorter period would resend the same frame.
+MIN_CAPTURE_INTERVAL = 0.2
+
 
 def number(value, low=None, high=None):
     if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value):
@@ -192,8 +195,8 @@ class Bridge:
 
     def run(self, once=False, preview_port=8765, camera=True, capture_interval=0):
         self.camera = AlertCamera(self.agent, preview_port) if camera else None
-        if capture_interval < 0:
-            raise ValueError('Capture interval must be zero or a positive number of seconds.')
+        if capture_interval < 0 or 0 < capture_interval < MIN_CAPTURE_INTERVAL:
+            raise ValueError('Capture interval must be 0 (off) or at least %s seconds.' % MIN_CAPTURE_INTERVAL)
         if self.camera and capture_interval and not once:
             stop = Event()
             worker = Thread(target=self.upload_captures, args=(capture_interval, stop))
@@ -212,12 +215,19 @@ class Bridge:
             self.camera.fulfill(receipt['captures'])
 
     def upload_captures(self, interval, stop):
+        last_error = None
         while not stop.is_set():
             started = time.monotonic()
             try:
                 self.camera.capture_latest()
+                if last_error:
+                    print('Periodic capture resumed.', flush=True)
+                last_error = None
             except (ApiError, OSError, ValueError) as error:
-                print('Periodic capture unavailable: %s' % error, flush=True)
+                # Sub-second intervals would otherwise repeat the same line several times a second.
+                if str(error) != last_error:
+                    print('Periodic capture unavailable: %s' % error, flush=True)
+                last_error = str(error)
             stop.wait(max(0, interval - (time.monotonic() - started)))
 
     def _run(self, once=False, capture_interval=0, capture_worker=None):
@@ -266,8 +276,8 @@ def main():
     parser.add_argument('--allow-http', action='store_true')
     parser.add_argument('--once', action='store_true')
     parser.add_argument('--preview-port', type=int, default=8765)
-    parser.add_argument('--capture-interval', type=int, default=0, metavar='SECONDS',
-                        help='Upload the latest JPEG and analysis periodically (0 disables)')
+    parser.add_argument('--capture-interval', type=float, default=0, metavar='SECONDS',
+                        help='Upload the latest JPEG and analysis periodically, at least %s s (0 disables)' % MIN_CAPTURE_INTERVAL)
     parser.add_argument('--no-camera', action='store_true', help='Send observations only, without photos')
     args = parser.parse_args()
     if not args.api_url:

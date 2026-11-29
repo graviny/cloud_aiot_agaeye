@@ -31,5 +31,17 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+  # Web app and /api reverse proxy on one origin. Open http://localhost:8080; the Pi uses the same
+  # address. Keep WEB_BIND on 127.0.0.1 and publish it with `tailscale serve`, or set it explicitly.
+  web:
+    build:
+      context: ../frontend
+      args:
+        VITE_CAPTURE_POLL_MS: ${CAPTURE_POLL_MS:-}
+    ports:
+      - ${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80
+    depends_on:
+      - api
+    restart: unless-stopped
 volumes:
   postgres-data:
