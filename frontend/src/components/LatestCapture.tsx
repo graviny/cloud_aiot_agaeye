@@ -65,7 +65,8 @@ export function LatestCapture({ device, name, showName }: { device: string; name
   if (!current.frame) return <>{title}<p className="alert-photo-empty" role="status">{current.failed ? '최근 사진을 불러오지 못했어요. 잠시 후 다시 확인해요.' : '최근 사진을 불러오고 있어요.'}</p></>;
   const { frame } = current, summary = captureSummary(frame);
   const stale = now - Date.parse(frame.capturedAt) > STALE_MS;
-  return <>{title}<figure className="alert-photo latest-capture">
+  // The frame's own result frames the photo so a risk is visible at a glance on the home screen.
+  return <>{title}<figure className={'alert-photo latest-capture tone-' + summary.tone}>
     <img src={frame.url} alt={name + ' 최근 카메라 사진'}/>
     <figcaption>
       <span className="latest-capture-result"><Badge tone={summary.tone}>{summary.label}</Badge>{summary.details && <span>{summary.details}</span>}</span>

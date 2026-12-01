@@ -193,6 +193,9 @@
 .alert-photo figcaption, .photo-alert-list small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
 .alert-photo-empty { padding: 20px 14px; margin: 14px 0; border-radius: 12px; background: var(--lavender); }
 .latest-capture { margin: 12px 0; }
+.latest-capture img { border: 3px solid transparent; }
+.latest-capture.tone-red img { border-color: var(--danger); }
+.latest-capture.tone-yellow img { border-color: var(--yellow); }
 .latest-capture-name { margin: 14px 0 0; font-size: 15px; }
 .latest-capture-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; color: #2b2152; font-size: 14px; }
 .photo-alert-list { display: grid; margin: 12px 0; }
