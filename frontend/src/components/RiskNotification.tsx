@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert } from 'lucide-react';
 import { Badge, Button, Modal } from '../components';
 import { useApp } from '../context';
 import { getSleepRisk, timeLabel, updateAlert } from '../domain';
-import { alertLabel, listAlerts, pendingSecondAlerts, SECOND_ALERT_SECONDS } from '../skyEye';
+import { alertLabel, listAlerts, pendingSecondAlerts, secondAlertFor, SECOND_ALERT_SECONDS } from '../skyEye';
 import { AlertPhoto, alertTime } from './AlertPhoto';
 import { playNotification } from './NotificationSettings';
 
@@ -35,7 +35,17 @@ export function ModelRiskNotification() {
     const snapshot = sky.snapshot?.childId === data.child?.id ? sky.snapshot : null;
     const push = data.preferences.push;
     useEffect(() => {
-        if (!scope || !snapshot || open?.scope === scope) return;
+        if (!scope || !snapshot) return;
+        if (open?.scope === scope) {
+            // The open first alert has gone unacknowledged: replace it with the second alert instead of stacking a popup.
+            const due = open.stage === 'first' ? secondAlertFor(snapshot, open.id) : null;
+            if (due) {
+                seenBefore('agaeye-alert-second-seen:' + scope + ':' + due.alert.id);
+                announce('2차 알림 · ' + alertLabel(due.alert), due.device.name + ' · 아직 확인되지 않았어요.', due.alert.id + ':second', push);
+                setOpen({ scope, id: due.alert.id, stage: 'second' });
+            }
+            return;
+        }
         const now = Date.parse(snapshot.serverTime);
         // A second alert comes first: an immediate alert went unacknowledged.
         for (const { device, alert } of pendingSecondAlerts(snapshot)) {
@@ -66,6 +76,8 @@ export function ModelRiskNotification() {
         setSaving(true);
         try {
             await api.acknowledgeAlert(workspaceId, child, entry.device.deviceId, entry.alert.id);
+            // The cached snapshot still shows this alert unacknowledged until the next poll; never raise its second alert.
+            seenBefore('agaeye-alert-second-seen:' + scope + ':' + entry.alert.id);
             setOpen(null);
         } catch (error) {
             toast(error instanceof Error ? error.message : '확인 기록을 저장하지 못했어요.');

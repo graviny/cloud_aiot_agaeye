@@ -72,6 +72,10 @@ export function riskProgress(device: Pick<SkyDevice, 'status'>) {
 export function pendingSecondAlerts(snapshot: SkySnapshot | null) {
   return listAlerts(snapshot).filter(({ alert }) => alert.level === 'immediate' && !!alert.secondAlertAt && !alert.acknowledgedAt);
 }
+/** The pending second alert for one alert, used to turn its open first-alert popup into the second alert. */
+export function secondAlertFor(snapshot: SkySnapshot | null, alertId: string) {
+  return pendingSecondAlerts(snapshot).find(({ alert }) => alert.id === alertId) || null;
+}
 const frameStates: Record<string, { label: string; tone: string }> = {
   normal: { label: '관측 정상', tone: 'green' }, caution: { label: '확인 필요', tone: 'yellow' },
   risk: { label: '위험 의심', tone: 'red' }, unavailable: { label: '판정 불가', tone: 'gray' },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { captureSummary, connectionLabel, currentSnapshot, listAlerts, eventLabel, pendingSecondAlerts, riskProgress, type SkySnapshot } from '../src/skyEye.ts';
+import { captureSummary, connectionLabel, currentSnapshot, listAlerts, eventLabel, pendingSecondAlerts, riskProgress, secondAlertFor, type SkySnapshot } from '../src/skyEye.ts';
 
 function fixture(): SkySnapshot {
   const at = '2026-11-01T00:00:00Z';
@@ -61,4 +61,9 @@ test('posture changes name both postures and second alerts wait for acknowledgem
     { id: 'recent', field: 'posture', level: 'immediate', observedAt: at, capturedAt: null, secondAlertAt: null },
   ];
   assert.deepEqual(pendingSecondAlerts(snapshot).map(({ alert }) => alert.id), ['due']);
+  // An open first-alert popup is replaced only by its own pending second alert.
+  assert.equal(secondAlertFor(snapshot, 'due')?.alert.id, 'due');
+  assert.equal(secondAlertFor(snapshot, 'answered'), null);
+  assert.equal(secondAlertFor(snapshot, 'recent'), null);
+  assert.equal(secondAlertFor(null, 'due'), null);
 });
